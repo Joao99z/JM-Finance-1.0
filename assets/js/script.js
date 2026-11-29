@@ -11,6 +11,7 @@ const defaultTransactions = [
 
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultTransactions;
 let expensesChart = null;
+let lastIsMobile = window.innerWidth <= 768;
 
 const form = document.getElementById("transaction-form");
 const descInput = document.getElementById("tx-desc");
@@ -20,6 +21,7 @@ const categoryInput = document.getElementById("tx-category");
 const dateInput = document.getElementById("tx-date");
 const filterType = document.getElementById("filter-type");
 const themeToggleBtn = document.getElementById("theme-toggle-btn");
+const navLinks = document.querySelectorAll(".nav-link");
 
 const totalIncomeEl = document.getElementById("total-income");
 const totalExpenseEl = document.getElementById("total-expense");
@@ -36,19 +38,30 @@ dateInput.valueAsDate = new Date();
 function applyTheme(theme) {
   const isDark = theme === "dark";
   document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
-  themeToggleBtn.innerHTML = isDark ? sunIcon : moonIcon;
+  if (themeToggleBtn) {
+    themeToggleBtn.innerHTML = isDark ? sunIcon : moonIcon;
+  }
   localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
   if (expensesChart) {
-    renderChart();
+    renderChart(false);
   }
 }
 
 const savedTheme = localStorage.getItem(THEME_KEY) || "light";
 applyTheme(savedTheme);
 
-themeToggleBtn.addEventListener("click", () => {
-  const current = document.documentElement.getAttribute("data-theme");
-  applyTheme(current === "dark" ? "light" : "dark");
+if (themeToggleBtn) {
+  themeToggleBtn.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme");
+    applyTheme(current === "dark" ? "light" : "dark");
+  });
+}
+
+navLinks.forEach((link) => {
+  link.addEventListener("click", () => {
+    navLinks.forEach((item) => item.classList.remove("active"));
+    link.classList.add("active");
+  });
 });
 
 function formatCurrency(value) {
@@ -112,13 +125,16 @@ function renderTable() {
   });
 }
 
-function renderChart() {
+function renderChart(animate = true) {
   const expenses = transactions.filter((t) => t.type === "expense");
 
   if (expenses.length === 0) {
     chartCanvas.style.display = "none";
     emptyChartMsg.style.display = "block";
-    if (expensesChart) expensesChart.destroy();
+    if (expensesChart) {
+      expensesChart.destroy();
+      expensesChart = null;
+    }
     return;
   }
 
@@ -157,6 +173,7 @@ function renderChart() {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: animate ? { duration: 400 } : false,
       plugins: {
         legend: {
           position: isMobile ? "bottom" : "right",
@@ -175,7 +192,7 @@ function refreshApp() {
   saveToStorage();
   updateSummary();
   renderTable();
-  renderChart();
+  renderChart(true);
 }
 
 form.addEventListener("submit", (e) => {
@@ -202,7 +219,16 @@ window.deleteTransaction = function (id) {
 };
 
 filterType.addEventListener("change", renderTable);
-window.addEventListener("resize", renderChart);
+
+window.addEventListener("resize", () => {
+  const currentIsMobile = window.innerWidth <= 768;
+  if (currentIsMobile !== lastIsMobile) {
+    lastIsMobile = currentIsMobile;
+    if (expensesChart) {
+      renderChart(false);
+    }
+  }
+});
 
 document.getElementById("export-csv-btn").addEventListener("click", () => {
   const headers = ["Descricao;Categoria;Tipo;Data;Valor"];
