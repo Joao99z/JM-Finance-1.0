@@ -1,6 +1,6 @@
 const STORAGE_KEY = "jm_finance_transactions_v1";
+const THEME_KEY = "jm_finance_theme_v1";
 
-// Dados iniciais de exemplo para o portfólio já abrir preenchido na primeira visita
 const defaultTransactions = [
   { id: 1, desc: "Salário Mensal", amount: 3500.00, type: "income", category: "Salário / Extra", date: "2026-11-05" },
   { id: 2, desc: "Supermercado", amount: 620.50, type: "expense", category: "Alimentação", date: "2026-11-10" },
@@ -12,7 +12,6 @@ const defaultTransactions = [
 let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultTransactions;
 let expensesChart = null;
 
-// Elementos do DOM
 const form = document.getElementById("transaction-form");
 const descInput = document.getElementById("tx-desc");
 const amountInput = document.getElementById("tx-amount");
@@ -20,6 +19,7 @@ const typeInput = document.getElementById("tx-type");
 const categoryInput = document.getElementById("tx-category");
 const dateInput = document.getElementById("tx-date");
 const filterType = document.getElementById("filter-type");
+const themeToggleBtn = document.getElementById("theme-toggle-btn");
 
 const totalIncomeEl = document.getElementById("total-income");
 const totalExpenseEl = document.getElementById("total-expense");
@@ -28,8 +28,28 @@ const txListEl = document.getElementById("tx-list");
 const emptyChartMsg = document.getElementById("empty-chart-msg");
 const chartCanvas = document.getElementById("expenses-chart");
 
-// Define a data de hoje por padrão no formulário
+const moonIcon = `<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+const sunIcon = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+
 dateInput.valueAsDate = new Date();
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  themeToggleBtn.innerHTML = isDark ? sunIcon : moonIcon;
+  localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+  if (expensesChart) {
+    renderChart();
+  }
+}
+
+const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+applyTheme(savedTheme);
+
+themeToggleBtn.addEventListener("click", () => {
+  const current = document.documentElement.getAttribute("data-theme");
+  applyTheme(current === "dark" ? "light" : "dark");
+});
 
 function formatCurrency(value) {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -58,7 +78,6 @@ function updateSummary() {
   totalIncomeEl.textContent = formatCurrency(income);
   totalExpenseEl.textContent = formatCurrency(expense);
   totalBalanceEl.textContent = formatCurrency(balance);
-  totalBalanceEl.className = `card-value ${balance >= 0 ? "text-green" : "text-red"}`;
 }
 
 function renderTable() {
@@ -68,11 +87,10 @@ function renderTable() {
   txListEl.innerHTML = "";
 
   if (filtered.length === 0) {
-    txListEl.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8;">Nenhum lançamento encontrado.</td></tr>`;
+    txListEl.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-dim); padding: 1.5rem 0;">Nenhum lançamento encontrado.</td></tr>`;
     return;
   }
 
-  // Ordena do mais recente para o mais antigo
   const sorted = [...filtered].sort((a, b) => new Date(b.date) - new Date(a.date));
 
   sorted.forEach((tx) => {
@@ -83,7 +101,7 @@ function renderTable() {
       <td><strong>${tx.desc}</strong></td>
       <td><span class="cat-pill">${tx.category}</span></td>
       <td>${formatDate(tx.date)}</td>
-      <td class="${isIncome ? "text-green" : "text-red"}">
+      <td class="${isIncome ? "text-income" : "text-expense"}">
         ${isIncome ? "+" : "-"} ${formatCurrency(tx.amount)}
       </td>
       <td>
@@ -107,7 +125,6 @@ function renderChart() {
   chartCanvas.style.display = "block";
   emptyChartMsg.style.display = "none";
 
-  // Agrupa valores por categoria
   const grouped = {};
   expenses.forEach((item) => {
     grouped[item.category] = (grouped[item.category] || 0) + item.amount;
@@ -115,6 +132,8 @@ function renderChart() {
 
   const labels = Object.keys(grouped);
   const data = Object.values(grouped);
+  const isMobile = window.innerWidth <= 768;
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
   if (expensesChart) {
     expensesChart.destroy();
@@ -127,8 +146,10 @@ function renderChart() {
       datasets: [
         {
           data,
-          backgroundColor: ["#6366f1", "#10b981", "#f59e0b", "#ef4444", "#06b6d4", "#8b5cf6"],
-          borderColor: "#111827",
+          backgroundColor: isDark
+            ? ["#9fe870", "#34d399", "#fbbf24", "#fb7185", "#818cf8", "#38bdf8"]
+            : ["#163300", "#0f766e", "#d97706", "#be123c", "#4338ca", "#0369a1"],
+          borderColor: isDark ? "#171917" : "#ffffff",
           borderWidth: 3
         }
       ]
@@ -138,8 +159,12 @@ function renderChart() {
       maintainAspectRatio: false,
       plugins: {
         legend: {
-          position: "right",
-          labels: { color: "#f8fafc", font: { family: "Inter", size: 12 } }
+          position: isMobile ? "bottom" : "right",
+          labels: {
+            color: isDark ? "#f2f3f2" : "#141413",
+            font: { family: "Inter", size: 12 },
+            padding: 14
+          }
         }
       }
     }
@@ -153,7 +178,6 @@ function refreshApp() {
   renderChart();
 }
 
-// Adicionar nova transação
 form.addEventListener("submit", (e) => {
   e.preventDefault();
 
@@ -172,15 +196,14 @@ form.addEventListener("submit", (e) => {
   refreshApp();
 });
 
-// Remover lançamento
 window.deleteTransaction = function (id) {
   transactions = transactions.filter((t) => t.id !== id);
   refreshApp();
 };
 
 filterType.addEventListener("change", renderTable);
+window.addEventListener("resize", renderChart);
 
-// Exportar CSV
 document.getElementById("export-csv-btn").addEventListener("click", () => {
   const headers = ["Descricao;Categoria;Tipo;Data;Valor"];
   const rows = transactions.map(
@@ -197,7 +220,6 @@ document.getElementById("export-csv-btn").addEventListener("click", () => {
   URL.revokeObjectURL(url);
 });
 
-// Zerar dados
 document.getElementById("clear-data-btn").addEventListener("click", () => {
   if (confirm("Deseja apagar todos os lançamentos salvos?")) {
     transactions = [];
@@ -205,5 +227,4 @@ document.getElementById("clear-data-btn").addEventListener("click", () => {
   }
 });
 
-// Inicializar
 refreshApp();
