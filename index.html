@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JM Finance 1.0 | Dashboard de Controle Financeiro</title>
+  <link rel="icon" type="image/png" href="assets/img/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <!-- Biblioteca Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container topbar-content">
+      <div class="brand">
+        <img src="assets/img/logo.png" alt="Logo JM Finance 1.0" class="brand-logo" />
+        <div>
+          <h1>JM Finance 1.0</h1>
+          <p>Painel pessoal de fluxo de caixa e análise por categoria</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="export-csv-btn" class="btn btn-secondary">Exportar CSV</button>
+        <button id="clear-data-btn" class="btn btn-danger">Zerar Dados</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Cards de Resumo -->
+    <section class="summary-grid">
+      <div class="summary-card">
+        <span class="card-label">Entradas (Receitas)</span>
+        <strong id="total-income" class="card-value text-green">R\$ 0,00</strong>
+      </div>
+      <div class="summary-card">
+        <span class="card-label">Saídas (Despesas)</span>
+        <strong id="total-expense" class="card-value text-red">R\$ 0,00</strong>
+      </div>
+      <div class="summary-card highlight-card">
+        <span class="card-label">Saldo Atual</span>
+        <strong id="total-balance" class="card-value">R\$ 0,00</strong>
+      </div>
+    </section>
+
+    <!-- Área Principal: Formulário + Gráfico -->
+    <section class="dashboard-grid">
+      <!-- Formulário de Nova Transação -->
+      <div class="panel">
+        <h2>Nova Transação</h2>
+        <form id="transaction-form" class="tx-form">
+          <div class="form-group">
+            <label for="tx-desc">Descrição</label>
+            <input type="text" id="tx-desc" placeholder="Ex: Salário, Mercado, Aluguel..." required />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tx-amount">Valor (R\$)</label>
+              <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="0,00" required />
+            </div>
+
+            <div class="form-group">
+              <label for="tx-type">Tipo</label>
+              <select id="tx-type">
+                <option value="income">Entrada (+)</option>
+                <option value="expense" selected>Saída (-)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tx-category">Categoria</label>
+              <select id="tx-category">
+                <option value="Alimentação">Alimentação</option>
+                <option value="Moradia">Moradia</option>
+                <option value="Transporte">Transporte</option>
+                <option value="Lazer">Lazer</option>
+                <option value="Investimentos">Investimentos</option>
+                <option value="Salário / Extra">Salário / Extra</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="tx-date">Data</label>
+              <input type="date" id="tx-date" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">Adicionar Lançamento</button>
+        </form>
+      </div>
+
+      <!-- Gráfico de Despesas por Categoria -->
+      <div class="panel chart-panel">
+        <div class="panel-header">
+          <h2>Despesas por Categoria</h2>
+          <span class="badge">Tempo Real</span>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="expenses-chart"></canvas>
+          <p id="empty-chart-msg" class="empty-msg">Adicione uma despesa para visualizar o gráfico.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabela de Histórico -->
+    <section class="panel history-panel">
+      <div class="panel-header">
+        <h2>Histórico de Lançamentos</h2>
+        <select id="filter-type" class="filter-select">
+          <option value="all">Todos os lançamentos</option>
+          <option value="income">Somente Entradas</option>
+          <option value="expense">Somente Saídas</option>
+        </select>
+      </div>
+
+      <div class="table-responsive">
+        <table class="tx-table">
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th>Categoria</th>
+              <th>Data</th>
+              <th>Valor</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tx-list">
+            <!-- Preenchido via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/script.js"></script>
+</body>
+</html>
